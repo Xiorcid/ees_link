@@ -1,3 +1,4 @@
+// BUILD AS "Minimal SPIFFS (1.9 MB OTA/190 KB FS)
 #include "login_data.h"
 #include "utilities.h"
 
@@ -14,28 +15,31 @@
 
 #define DATA_TIME 500
 
-// set GSM PIN, if any
-#define GSM_PIN "1528"
-
+// MQTT
 #include <TinyGsmClient.h>
 #include <PubSubClient.h>
+#include <GSON.h>
+// System
 #include <buildTime.h>
+#include <esp_system.h>
+// PSU CRC
 #include "CRC16.h"
 #include "CRC.h"
-#include <Ticker.h>
-#include <GyverPortal.h>
-#include <GSON.h>
-#include <esp_system.h>
+// CAN bus
 #include <CAN.h>
-#include <FileData.h>
+// I2C Accel
 #include <Wire.h>                 // Must include Wire library for I2C
 #include <Adafruit_MMA8451.h>
 #include <Adafruit_Sensor.h>
-#include <SPIFFS.h> // 3 MB APP, 1 MB SPIFFS
-
-GyverPortal ui;
+// OTA updates & log
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Update.h>
+#include "web_log.h"
 
 CRC16 crc;
+
+WebLog Log;
 
 Adafruit_MMA8451 mma = Adafruit_MMA8451();
 
@@ -58,12 +62,9 @@ struct PSU_REGs{
 };
 PSU_REGs psu;
 
-struct LOCAL_DATA{
-  float w_diam;
-};
-LOCAL_DATA fs_data;
-
 float VBat = 0;
+
+bool isDCConnected = 0;
 
 uint32_t lastReconnectAttempt = 0;
 
@@ -77,8 +78,6 @@ bool isCANReady = false;
 bool areGPSDataValid = false;
 
 int16_t rssi;
-
-FileData fs_data_FD(&SPIFFS, "/w_diam.dat", 'B', &fs_data, sizeof(fs_data));
 
 void mqttCallback(char *topic, byte *payload, unsigned int len){
   SerialMon.print("Message arrived [");
@@ -103,27 +102,27 @@ void setup(){
   Serial2.setTimeout(10);
 
   Serial.printf("BUILD %02d%02d%d%d-%02d%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_CH2, BUILD_YEAR_CH3, BUILD_HOUR, BUILD_MIN);
+  Log.printf("BUILD %02d%02d%d%d-%02d%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_CH2, BUILD_YEAR_CH3, BUILD_HOUR, BUILD_MIN);
 
   pinMode(LED_ERR, OUTPUT);
   pinMode(LED_ACT, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
   digitalWrite(LED_ERR, LOW);
   digitalWrite(LED_ACT, LOW);
+  digitalWrite(BUZZER, LOW);
+  tone(BUZZER, 300, 300);
 
-  SPIFFS.begin();
-  fs_data_FD.read();
+  init_OTA();
 
   mqtt_init();
   mqtt.setCallback(mqttCallback);
 
   gps_init();
-  can_init();
+  // can_init();
   accel_init();
-
-  portal_init();
   
   mqtt_update();
   send_crash_log();
-  hall_init();
 
   digitalWrite(LED_ACT, HIGH);
 }
@@ -133,13 +132,11 @@ void loop(){
   static uint32_t gps_tmr;
 
   mqtt_update();
-  ui.tick();
   
   if (millis() - tmr > DATA_TIME){
     gps_update();
 
     char message[512];
-    send_speed();
 
     psu = readPSURegisters();
     Serial.print(psu.actOutVoltage);
@@ -153,17 +150,36 @@ void loop(){
     Serial.print(psu.actOutEnergy);
     Serial.println(" Wh");
 
+    Log.print(psu.actOutVoltage);
+    Log.print(" V ");
+    Log.print(psu.actCurrent);
+    Log.print(" A ");
+    Log.print(psu.actPower);
+    Log.print(" W ");
+    Log.print(psu.actInVoltage);
+    Log.print(" V ");
+    Log.print(psu.actOutEnergy);
+    Log.println(" Wh");
+
+
     if(getAccelData()){
       can_send_accel_data();
     }
 
+    isDCConnected = getDCState();
+    VBat = getAuxBatVoltage();
+    
     buildFullTelemetryPackage().toCharArray(message, 512);
     mqtt.publish(topicOut, message);
 
     Serial.print("Signal quality (RSSI): ");
     Serial.print(rssi);
     Serial.println(" dBm");
-    
+
+    Log.print("Signal quality (RSSI): ");
+    Log.print(rssi);
+    Log.println(" dBm");
+
     tmr = millis();
   }
 }

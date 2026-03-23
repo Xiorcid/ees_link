@@ -1,11 +1,11 @@
-#define AUX_BAT_ADC_CALIBRATION 1.08
-
-
 void setVoltage(uint16_t voltage){
   if(voltage > 6000){
     signaliseException(PSU_IN_ERROR);
     return;
   }
+
+  if(voltage > 5200) voltage = 5200;
+
   uint8_t command[] = {0x01, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
   command[5] = voltage & 0xFF;
   command[4] = (voltage >> 8) & 0xFF;
@@ -21,6 +21,9 @@ void setCurrent(uint16_t current){
     signaliseException(PSU_IN_ERROR);
     return;
   }
+
+  if(current > 2000) current = 2000;
+
   uint8_t command[] = {0x01, 0x06, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
   command[5] = current & 0xFF;
   command[4] = (current >> 8) & 0xFF;
@@ -149,7 +152,11 @@ bool waitForResponse(bool clear){
 }
 
 uint16_t getAuxBatVoltage(){
-  return analogRead(BOARD_BAT_ADC_PIN)*0.1611328125*AUX_BAT_ADC_CALIBRATION;
+  return (analogRead(BOARD_BAT_ADC_PIN)*6.6/4096)*100;
+}
+
+bool getDCState(){
+  return (analogRead(BOARD_SOLAR_ADC_PIN)*6.6/4096 > 4.0);
 }
 
 uint16_t calculateCRC(uint8_t *data, size_t length) {

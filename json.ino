@@ -16,18 +16,12 @@ String buildPSUTelemetryPackage(){
 
 String buildGPSTelemetryPackage(){
   gson::string gs;
-  // char date[30];
-  // char time[30];
-  // sprintf(date, "%d/%d/%d", day2, month2, year2);
-  // sprintf(time, "%d:%d:%d", hour2, min2, sec2);
   gs.beginObj();
     gs.beginObj("GPS");
       gs["Lat"] = lat2*10000;
       gs["Lon"] = lon2*10000;
       gs["Spd"] = speed2;
       gs["Sat"] = vsat2;
-      // gs["Date"] = date;
-      // gs["Time"] = time;
     gs.endObj();
   gs.endObj();
   gs.end();
@@ -37,17 +31,11 @@ String buildGPSTelemetryPackage(){
 
 String buildAccelTelemetryPackage(){
   gson::string gs;
-  // char date[30];
-  // char time[30];
-  // sprintf(date, "%d/%d/%d", day2, month2, year2);
-  // sprintf(time, "%d:%d:%d", hour2, min2, sec2);
   gs.beginObj();
     gs.beginObj("Accel");
       gs["X"] = (int16_t)(accel_x*100);
       gs["Y"] = (int16_t)(accel_y*100);
       gs["Z"] = (int16_t)(accel_z*100);
-      // gs["Date"] = date;
-      // gs["Time"] = time;
     gs.endObj();
   gs.endObj();
   gs.end();
@@ -57,10 +45,6 @@ String buildAccelTelemetryPackage(){
 
 String buildFullTelemetryPackage(){
   gson::string gs;
-  // char date[30];
-  // char time[30];
-  // sprintf(date, "%d/%d/%d", day2, month2, year2);
-  // sprintf(time, "%d:%d:%d", hour2, min2, sec2);
   gs.beginObj();
     gs["ID"] = CAR_ID;
     gs["RSSI"] = rssi;
@@ -69,8 +53,6 @@ String buildFullTelemetryPackage(){
         gs["X"] = (int16_t)(accel_x*100);
         gs["Y"] = (int16_t)(accel_y*100);
         gs["Z"] = (int16_t)(accel_z*100);
-        // gs["Date"] = date;
-        // gs["Time"] = time;
       gs.endObj();
     }
 
@@ -92,6 +74,11 @@ String buildFullTelemetryPackage(){
         gs["Wh"] = (uint16_t)(psu.actOutEnergy);
       gs.endObj();
     }
+
+    gs.beginObj("SYS");
+        gs["Vbat"] = (uint16_t)VBat;
+        gs["DC"] = (uint16_t)isDCConnected;
+    gs.endObj();
   gs.endObj();
   gs.end();
   Serial.println(gs);

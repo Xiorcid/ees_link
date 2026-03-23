@@ -45,7 +45,7 @@
 #define LED_ERR                             (0)
 #define LED_ACT                             (2)
 
-#define CNT_HALL                            (23)
+#define BUZZER                              (32)
 
 #define ACCEL_ADDR                          (0x1C)
 

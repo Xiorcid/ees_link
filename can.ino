@@ -4,9 +4,11 @@ void can_init(){
   CAN.setPins(CAN_RX, CAN_TX);
   if (!CAN.begin(500E3)) {
     Serial.println("Starting CAN failed!");
+    Log.println("Starting CAN failed!");
     signaliseException(CAN_ERROR);
   }else{
     Serial.println("Starting CAN OK!");
+    Log.println("Starting CAN OK!");
     isCANReady = true;
   }
 }
@@ -16,6 +18,7 @@ void can_send_psu_data(uint8_t *data){
     return;
   }
   Serial.print("Sending PSU CAN packet ... ");
+  Log.print("Sending PSU CAN packet ... ");
   CAN.beginPacket(0x12);
   // U
   CAN.write(data[7]);
@@ -33,7 +36,8 @@ void can_send_speed_data(float speed){
   if(!isCANReady){
     return;
   }
-  Serial.print("Sending SPD HAL packet ... ");
+  Serial.print("Sending speed packet ... ");
+  Log.print("Sending speed packet ... ");
   CAN.beginPacket(0xED);
   uint16_t spd = speed*100;
   CAN.write((spd >> 8) & 0xFF);
@@ -47,6 +51,7 @@ void can_send_accel_data(){
     return;
   }
   Serial.print("Sending ACCEL packet ... ");
+  Log.print("Sending ACCEL packet ... ");
   CAN.beginPacket(0xC3);
 
   int16_t x = accel_x*100;
