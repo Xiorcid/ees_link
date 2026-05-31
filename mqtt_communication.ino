@@ -128,6 +128,13 @@ void mqtt_update(){
   if (!mqtt.connected()) {
       SerialMon.println("=== MQTT NOT CONNECTED ===");
       Log.println("=== MQTT NOT CONNECTED ===");
+
+      Serial.print("MQTT state: ");
+      Serial.println(mqtt.state());
+
+      Log.print("MQTT state: ");
+      Log.println(mqtt.state());
+
       // Reconnect every 10 seconds
       uint32_t t = millis();
       if (t - lastReconnectAttempt > 10000L) {
@@ -172,54 +179,55 @@ void send_crash_log() {
       Serial.println("Power-On Reset");
       Log.println("Power-On Reset");
       setState(false);
-      mqtt.publish(topicSystem, "RST: POR");
+      // mqtt.publish(topicSystem, "RST: POR");
     } else {
       char message[50];
       snprintf(message, sizeof(message), "RST: %d", reset_reason);
-      mqtt.publish(topicSystem, message);
+      // mqtt.publish(topicSystem, message);
     }
 }
 
 void signaliseException(uint8_t type){
+  if(type != 0) error_code = (error_code << 3) | (type &0x7);
   switch (type){
     case OK_INFO:
       Serial.println("MQTT: OK");
       Log.println("MQTT: OK");
-      mqtt.publish(topicSystem, "MQTT: OK");
+      // mqtt.publish(topicSystem, "MQTT: OK");
       break;
     case CRC_ERROR:
       Serial.println("UART: CRC mismatch");
       Log.println("UART: CRC mismatch");
-      mqtt.publish(topicSystem, "UART: CRC mismatch");
+      // mqtt.publish(topicSystem, "UART: CRC mismatch");
       break;
     case OL_ERROR:
       Serial.println("UART: Over limit");
       Log.println("UART: Over limit");
-      mqtt.publish(topicSystem, "UART: Over limit");
+      // mqtt.publish(topicSystem, "UART: Over limit");
       break;
     case TIME_ERROR:
       Serial.println("UART: Timeout");
       Log.println("UART: Timeout");
-      mqtt.publish(topicSystem, "UART: Timeout");
+      // mqtt.publish(topicSystem, "UART: Timeout");
       break;
     case PSU_IN_ERROR:
       Serial.println("PSU: Invalid input");
       Log.println("PSU: Invalid input");
-      mqtt.publish(topicSystem, "PSU: Invalid input");
+      // mqtt.publish(topicSystem, "PSU: Invalid input");
       break;
     case CAN_ERROR:
       Serial.println("CAN: Init failed");
       Log.println("CAN: Init failed");
-      mqtt.publish(topicSystem, "CAN: Init failed");
+      // mqtt.publish(topicSystem, "CAN: Init failed");
       break;
     case GSM_RECONN:
       Serial.println("GSM: Network reconnected");
       Log.println("GSM: Network reconnected");
-      mqtt.publish(topicSystem, "GSM: Network reconnected");
+      // mqtt.publish(topicSystem, "GSM: Network reconnected");
     case GPS_NODATA:
       Serial.println("GPS: No data");
       Log.println("GPS: No data");
-      mqtt.publish(topicSystem, "GPS: No data");
+      // mqtt.publish(topicSystem, "GPS: No data");
       break;
   }
 }

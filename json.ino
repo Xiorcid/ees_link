@@ -78,23 +78,29 @@ String buildFullTelemetryPackage(){
     gs.beginObj("SYS");
         gs["Vbat"] = (uint16_t)VBat;
         gs["DC"] = (uint16_t)isDCConnected;
+        gs["Err"] = (uint32_t)error_code;
     gs.endObj();
   gs.endObj();
   gs.end();
   Serial.println(gs);
+
+  error_code = 0;
+
   return String(gs);
 }
 
 void parsePSUInputData(String data){
   gson::Parser p;
   p.parse(data);
-  if(p["PSU"].has("U")){
-    setVoltage((uint16_t)p["PSU"]["U"]);
-  }
-  if(p["PSU"].has("I")){
-    setCurrent((uint16_t)p["PSU"]["I"]);
-  }
-  if(p["PSU"].has("St")){
-    setState((bool)int(p["PSU"]["St"]));
+  if(p["ID"] == CAR_ID || p["ID"] == 0){
+    if(p["PSU"].has("U")){
+      setVoltage((uint16_t)p["PSU"]["U"]);
+    }
+    if(p["PSU"].has("I")){
+      setCurrent((uint16_t)p["PSU"]["I"]);
+    }
+    if(p["PSU"].has("St")){
+      setState((bool)int(p["PSU"]["St"]));
+    }
   }
 }

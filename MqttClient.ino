@@ -5,7 +5,7 @@
 #define TINY_GSM_MUX_BUFFER 1024
 #define TINY_GSM_RX_BUFFER 1024
 #define TINY_GSM_TX_BUFFER 1024
-#define MQTT_MAX_PACKET_SIZE 512
+#define MQTT_MAX_PACKET_SIZE 1024
 
 #define SerialMon Serial
 #define SerialAT Serial1
@@ -47,9 +47,9 @@ TinyGsm        modem(SerialAT);
 TinyGsmClient client(modem);
 PubSubClient  mqtt(client);
 
-const char *topicInPSU       = "control/" STR(CAR_ID);
-const char *topicOut         = "data";
-const char *topicSystem      = "SUS_OUT/" STR(CAR_ID);
+const char *topicInPSU       = "ees-link/control/#";
+const char *topicOut         = "ees-link/telemetry/" STR(CAR_ID);
+// const char *topicSystem      = "SUS_OUT/" STR(CAR_ID);
 
 
 struct PSU_REGs{
@@ -78,6 +78,8 @@ bool isCANReady = false;
 bool areGPSDataValid = false;
 
 int16_t rssi;
+
+uint32_t error_code;
 
 void mqttCallback(char *topic, byte *payload, unsigned int len){
   SerialMon.print("Message arrived [");
@@ -119,7 +121,7 @@ void setup(){
 
   gps_init();
   // can_init();
-  accel_init();
+  // accel_init();
   
   mqtt_update();
   send_crash_log();
@@ -136,7 +138,7 @@ void loop(){
   if (millis() - tmr > DATA_TIME){
     gps_update();
 
-    char message[512];
+    char message[1024];
 
     psu = readPSURegisters();
     Serial.print(psu.actOutVoltage);
@@ -169,7 +171,7 @@ void loop(){
     isDCConnected = getDCState();
     VBat = getAuxBatVoltage();
     
-    buildFullTelemetryPackage().toCharArray(message, 512);
+    buildFullTelemetryPackage().toCharArray(message, 1024);
     mqtt.publish(topicOut, message);
 
     Serial.print("Signal quality (RSSI): ");
